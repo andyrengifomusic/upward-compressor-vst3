@@ -5,43 +5,81 @@
 
 CustomFaderLookAndFeel::CustomFaderLookAndFeel() {}
 
-void CustomFaderLookAndFeel::drawLinearSlider (jug, int x, int y, int width, int height,, float minSliderPos, float maxSliderPos,
-                                               const juce::Slider::SliderStyle style,slider)Pos, style);
+void CustomFaderLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int width, int height,
+                                               float sliderPos, float minSliderPos, float maxSliderPos,
+                                               const juce::Slider::SliderStyle style, juce::Slider& slider)
+{
+    juce::ignoreUnused (y, height, minSliderPos, maxSliderPos, style);
 
-    const float capW = 54.0f;
-    const float capH = 26.0f;
-    const float capX = (float)x + ((float)width - capW) * 0.5f;
+    const auto id = slider.getComponentID();
+    const bool isLow    = (id == "low");
+    const bool isHigh   = (id == "high");
+    const bool isOutput = (!isLow && !isHigh);
+
+    const float centerX = (float) x + (float) width * 0.5f;
+    const float capW = isOutput ? 80.0const float capH = 28.0f;
     const float capY = sliderPos - capH * 0.5f;
 
+    float capX = centerX - capW * 0.5f;
+    if (isLow)
+        capX = (centerX - 10.0f) - 6.0f - capW;
+    else if (isHigh)
+        capX = (centerX + 10.0f) + 6.0f;
+
     // Sombra del fader cap
-    g.setColour (juce::Colour::fromRGBA (0, 0, 0, 180));
+    g.setColour (juce::Colour::fromRGBA (0, 0, 0, 215));
     g.fillRoundedRectangle (capX + 1.0f, capY + 3.0f, capW, capH, 4.0f);
 
-    // Bisel exterior metálico 3D
-    juce::ColourGradient capGrad (juce::Colour::fromRGB (75, 80, 90), capX, capY,
-                                 juce::Colour::fromRGB (28, 30, 35), capX, capY + capH, false);
+    // Cuerpo metálico 3D
+    juce::ColourGradient capGrad (juce::Colour::fromRGB (63, 63, 70), capX, capY,
+                                  juce::Colour::fromRGB (24, 24, 27), capX, capY + capH, false);
+    capGrad.addColour (0.5, juce::Colour::fromRGB (39, 39, 42));
     g.setGradientFill (capGrad);
-    g.fillRoundedRectangle (capX, capY, capW, capH, 3.0f);
+    g.fillRoundedRectangle (capX, capY, capW, capH, 4.0f);
 
-    // Borde brillante superior
-    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 50));
-    g.drawRoundedRectangle (capX, capY, capW, capH, 3.0f, 1.0f);
+    // Borde metálico y brillo superior
+    g.setColour (juce::Colour::fromRGB (113, 113, 122));
+    g.drawRoundedRectangle (capX, capY, capW, capH, 4.0f, 1.0f);
+    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 75));
+    g.drawLine (capX + 3.0f, capY + 1.0f, capX + capW - 3.0f, capY + 1.0f, 1.0f);
+
+    // Flecha indicadora hacia el vúmetro (Low y High)
+    if (isLow)
+    {
+        juce::Path arrow;
+        arrow.addTriangle (capX + capW, sliderPos - 4.0f,
+                           capX + capW, sliderPos + 4.0f,
+                           capX + capW + 5.0f, sliderPos);
+        g.setColour (juce::Colour::fromRGB (113, 113, 122));
+        g.fillPath (arrow);
+    }
+    else if (isHigh)
+    {
+        juce::Path arrow;
+        arrow.addTriangle (capX, sliderPos - 4.0f,
+                           capX, sliderPos + 4.0f,
+                           capX - 5.0f, sliderPos);
+        g.setColour (juce::Colour::fromRGB (113, 113, 122));
+        g.fillPath (arrow);
+    }
 
     // Pantalla digital empotrada dentro del fader
-    const float screenW = 42.0f;
-    const float screenH = 18.0f;
+    const float screenW = isOutput ? 56.0f : 40.0f;
+    const float screenH = 20.0f;
     const float screenX = capX + (capW - screenW) * 0.5f;
     const float screenY = capY + (capH - screenH) * 0.5f;
 
-    g.setColour (juce::Colour::fromRGB (10, 11, 13));
+    g.setColour (juce::Colour::fromRGB (0, 0, 0));
     g.fillRoundedRectangle (screenX, screenY, screenW, screenH, 2.0f);
-    g.setColour (juce::Colour::fromRGB (50, 54, 62));
+    g.setColour (juce::Colour::fromRGB (63, 63, 70));
     g.drawRoundedRectangle (screenX, screenY, screenW, screenH, 2.0f, 1.0f);
 
-    // Valor numérico iluminado
-    g.setColour (juce::Colour::fromRGB (245, 248, 255));
+    // Valor numérico dentro del fader
+    g.setColour (juce::Colour::fromRGB (244, 244, 245));
     g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::bold));
-    g.drawText (juce::String (slider.getValue(), 1), (int)screenX, (int)screenY, (int)screenW, (int)screenH, juce::Justification::centred, false);
+    g.drawText (juce::String (slider.getValue(), 1),
+                (int) screenX, (int) screenY, (int) screenW, (int) screenH,
+                juce::Justification::centred, false);
 }
 
 UpwardCompressorAudioProcessorEditor::UpwardCompressorAudioProcessorEditor (UpwardCompressorAudioProcessor& p)
@@ -49,14 +87,19 @@ UpwardCompressorAudioProcessorEditor::UpwardCompressorAudioProcessorEditor (Upwa
 {
     setSize (780, 580);
 
-    auto setup = [this](jus) {        s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+    auto setup = [this] (juce::Slider& s, const juce::String& compId)
+    {
+        s.setComponentID (compId);
+        s.setSliderStyle (juce::Slider::LinearVertical);
+        s.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        s.setDoubleClickReturnValue (true, 0.0);
         s.setLookAndFeel (&customLookAndFeel);
         addAndMakeVisible (s);
     };
 
-    setup (lowSlider);
-    setup (highSlider);
-    setup (outputSlider);
+    setup (lowSlider,    "low");
+    setup (highSlider,   "high");
+    setup (outputSlider, "output");
 
     lowAttachment    = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (audioProcessor.apvts, "lowLevel",   lowSlider);
     highAttachment   = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (audioProcessor.apvts, "highLevel",  highSlider);
@@ -78,198 +121,247 @@ void UpwardCompressorAudioProcessorEditor::timerCallback()
     currentLowMeter  = std::max (audioProcessor.meterLowBoost.load(),  currentLowMeter  * 0.92f);
     currentHighMeter = std::min (audioProcessor.meterHighAtten.load(), currentHighMeter * 0.90f);
     currentPeakL     = std::max (audioProcessor.meterPeakL.load(),     currentPeakL     * 0.88f);
-    currentPeakR     =(audioProcessor.meterPeakR.load(),     currentPeakR     * 0.88f);
+    currentPeakR     = std::max (audioProcessor.meterPeakR.load(),     currentPeakR     * 0.88f);
     repaint();
 }
 
 void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    // Chasis principal de aluminio oscuro
-    juce::ColourGradient chassisGrad (juce::Colour::fromRGB (28, 30, 34), 0, 0,
-                                      juce::Colour::fromRGB (14, 15, 17), 0, 580, false);
+    // Chasis principal
+    juce::ColourGradient chassisGrad (juce::Colour::fromRGB (28, 30, 34), 0.0f, 0.0f,
+                                      juce::Colour::fromRGB (14, 15, 17), 0.0f, (float) getHeight(), false);
+    chassisGrad.addColour (0.5, juce::Colour::fromRGB (20, 21, 24));
     g.setGradientFill (chassisGrad);
     g.fillAll();
 
-    // Borde exterior del chasis
-    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 20));
+    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 22));
     g.drawRect (0, 0, getWidth(), getHeight(), 1);
 
-    // MÓDULO IZQUIERDO: LOW LEVEL + HIGH LEVEL
-leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 24, 20,
-                                        juce::Colour::fromRGB (18, 19, 22), 24, 460, false);
+    // =========================================================================
+    // MÓDULO IZQUILEVEL + HIGH LEVEL (x=20, y=20, w=440, h=435)
+    // =========================================================================
+    juce::ColourGradient leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
+                                        juce::(18, 19, 22), 20.0f,455.0f, false);
+    leftPanelGrad.addColour (0.5, juce::Colour::fromRGB (23, 25, 29));
     g.setGradientFill (leftPanelGrad);
-    g.fillRoundedRectangle (24.0f, 20.0f, 460.0f, 440.0f, 10.0f);
-    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 18));
-    g.drawRoundedRectangle (24.0f, 20.0f, 460.0f, 440.0f, 10.0f, 1.0f);
+    g.fillRoundedRectangle (20.0f, 20.0f, 440.0f, 435.0f, 12.0f);
 
-    // Titulos superiores de secciones
-    g.setColour (juce::Colour::fromRGB (220, 225, 235));
-    g.setFont (juce::Font (juce::Font::getDefaultSansSerifFontName(), 13.0f, juce::Font::bold));
-    g.drawText ("LOW LEVEL",  24,  32, 230, 20, juce::Justification::centred, false);
-    g.drawText ("HIGH LEVEL", 254, 32, 230, 20, juce::Justification::centred, false);
+    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 20));
+    g.drawRoundedRectangle (20.0f, 20.0f, 440.0f, 435.0f, 12.0f, 1.0f);
 
-    const float tY = 65.0f, tH = 300.0f;
+    // Títulos de sección
+    juce::Font headerFont (juce::Font::getDefaultSansSerifFontName(), 12.0f, juce::Font::bold);
+    headerFont.setExtraKerningFactor (0.20f);
+    g.setFont (headerFont);
+    g.setColour (juce::Colour::fromRGB (228, 228, 231));
+    g.drawText ("LOW LEVEL",  20,  34, 220, 18, juce::Justification::centred, false);
+    g.drawText ("HIGH LEVEL", 240, 34, 220, 18, juce::Justification::centred, false);
 
-    // Ranura de track para Low Level (con medidor de boost en verde-amarillo)
-    g.setColour (juce::Colour::fromRGB (8, 9, 10));
-    g.fillRoundedRectangle (130.0f, tY, 20.0f, tH, 3.0f);
-    g.setColour (juce::Colour::fromRGB (45, 48, 55));
-    g.drawRoundedRectangle (130.0f, tY, 20.0f, tH, 3.0f, 1.0f);
+    const float tY = 66.0f;
+    const float tH = 300.0f;
+    const float innerH = tH - 4.0f;
 
-    float lH = std::min (1.0f, std::max (0.0f, currentLowMeter / 48.0f)) * tH;
+    // Track Low Level (centro X = 130)
+    g.setColour (juce::Colour::fromRGB (9, 9, 11));
+    g.fillRoundedRectangle (120.0f, tY, 20.0f, tH, 3.0f);
+    g.setColour (juce::Colour::fromRGB (39, 39, 42));
+    g.drawRoundedRectangle (120.0f, tY, 20.0f, tH, 3.0f, 1.0f);
+
+    const float lH = std::min (1.0f, std::max (0.0f, currentLowMeter / 48.0f)) * innerH;
     if (lH > 1.0f)
     {
-        juce::ColourGradient lowMeterGrad (juce::Colour::fromRGB (253, 224, 71), 131, tY + tH - lH,
-                                           juce::Colour::fromRGB (16, 185, 129), 131, tY + tH, false);
+        juce::ColourGradient lowMeterGrad (juce::Colour::fromRGB (253, 224, 71), 122.0f, tY + 2.0f + innerH - lH,
+                                           juce::Colour::fromRGB (16, 185, 129), 122.0f, tY + 2.0f + innerH, false);
+        lowMeterGrad.addColour (0.5, juce::Colour::fromRGB (163, 230, 53));
         g.setGradientFill (lowMeterGrad);
-        g.fillRoundedRectangle (131.0f, tY + tH - lH, 18.0f, lH, 2.0f);
+        g.fillRoundedRectangle (122.0f, tY + 2.0f + innerH - lH, 16.0f, lH, 2.0f);
     }
 
-    // Ranura de track para High Level (con medidor de atenuacion roja hacia abajo)
-    g.setColour (juce::Colour::fromRGB (8, 9, 10));
-    g.fillRoundedRectangle (350.0f, tY, 20.0f, tH, 3.0f);
-    g.setColour (juce::Colour::fromRGB (45, 48, 55));
-    g.drawRoundedRectangle (350.0f, tY, 20.0f, tH, 3.0f, 1.0f);
+    // Track High Level (centro X = 350)
+    g.setColour (juce::Colour::fromRGB (9, 9, 11));
+    g.fillRoundedRectangle (340.0f, tY, 20.0f, tH, 3.0f);
+    g.setColour (juce::Colour::fromRGB (39, 39, 42));
+    g.drawRoundedRectangle (340.0f, tY, 20.0f, tH, 3.0f, 1.0f);
 
-    float hH = std::min (1.0f, std::max (0.0f, std::abs (currentHighMeter) / 48.0f)) * tH;
+    const float hH = std::min (1.0f, std::max (0.0f, std::abs (currentHighMeter) / 48.0f)) * innerH;
     if (hH > 1.0f)
     {
-        juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 351, tY,
-                                            juce::Colour::fromRGB (185, 28, 28), 351, tY + hH, false);
+        juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 342.0f, tY + 2.0f,
+                                            juce::(153, 27, 27), 342.0f, tY + 2.0f + hH, false);
+        highMeterGrad.addColour (0.5, juce::Colour::fromRGB (220, 38, 38));
         g.setGradientFill (highMeterGrad);
-        g.fillRoundedRectangle (351.0f, tY, 18.0f, hH, 2.0f);
+        g.fillRoundedRectangle (342.0f, tY + 2.0f, 16.0f, hH, 2.0f);
     }
 
-    // Escalas de dB serigrafiadas (Low Level)
-    const float lowTicks[] = { 48, 36, 24, 12, 6, 3, 0 };
-    g.setColour (juce::Colour::fromRGB (160, 165, 175));
+    // Escalas serigrafiadas Low Level (a la derecha del track)
+    const float lowTicks[] = { 48.0f, 36.0f, 24.0f, 12.0f, 6.0f, 3.0f, 0.0f };
     g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
     for (int i = 0; i < 7; ++i)
     {
-        float norm = (48.0f - lowTicks[i]) / 48.0f;
-        float yPos = tY + norm * tH;
-        g.fillRect (155.0f, yPos - 1.0f, 8.0f, 2.0f);
-        g.drawText (juce::String ((int)lowTicks[i]), 168, (int)yPos - 8, 30, 16, juce::Justification::left, false);
+        const float norm = (48.0f - lowTicks[i]) / 48.0f;
+        const float yPos = tY + norm * tH;
+        g.setColour (juce::Colour::fromRGB (161, 161, 170));
+        g.fillRect (146.0f, yPos - 1.0f, 8.0f, 2.0f);
+        g.setColour (juce::Colour::fromRGB (212, 212, 216));
+        g.drawText (juce::String ((int) lowTicks[i]), 158, (int) yPos - 8, 30, 16, juce::Justification::left, false);
     }
 
-    // Escalas de dB serigrafiadas (High Level)
-    const float highTicks[] = { 0, -3, -6, -12, -24, -36, -48 };
+    // Escalas serigrafiadas High Level (a la izquierda del track)
+    const float highTicks[] = { 0.0f, -3.0f, -6.0f, -12.0f, -24.0f, -36.0f, -48.0f };
     for (int i = 0; i < 7; ++i)
     {
-        float norm = (0.0f - highTicks[i]) / 48.0f;
-        float yPos = tY + norm * tH;
-        g.fillRect (337.0f, yPos - 1.0f, 8.0f, 2.0f);
-        g.drawText (juce::String ((int)highTicks[i]), 300, (int)yPos - 8, 32, 16, juce::Justification::right, false);
-    }
+        const float norm = (0.0f - highTicks[i]) / 48.0f;
+        const float yPos = tY + norm * tH;
+        g.setColour (juce::Colour::fromRGB (161, 161, 170));
+        g.fillRect (326.0f, yPos - 1.0f, 8.0f, 2.0f);
+        g.setColour (juce::Colour::fromRGB (212, 212, 216));
+        g.drawText (juce::String ((int) highTicks[i]), 290, (int) yPos - 8, 32, 16, juce::false);::fromRGB (0, 0, 0));
+    g.fillRoundedRectangle (98.0f, 402.0f, 64.0f, 28.0f, 3.0f);
+    g.fillRoundedRectangle (318.0f, 402.0f, 64.0f, 28.0f, 3.0f);
+    g.setColour (juce::Colour::fromRGB (63, 63, 70));
+    g.drawRoundedRectangle (98.0f, 402.0f, 64.0f, 28.0f, 3.0f, 1.0f);
+    g.drawRoundedRectangle (318.0f, 402.0f, 64.0f, 28.0f, 3.0f, 1.0f);
 
-    // Displays numéricos inferiores de Low y High
-    g.setColour (juce::Colour::fromRGB (10, 11, 14));
-    g.fillRoundedRectangle (105.0f, 385.0f, 70.0f, 28.0f, 4.0f);
-    g.fillRoundedRectangle (325.0f, 385.0f, 70.0f, 28.0f, 4.0f);
-    g.setColour (juce::Colour::fromRGB (50, 54, 62));
-    g.drawRoundedRectangle (105.0f, 385.0f, 70.0f, 28.0f, 4.0f, 1.0f);
-    g.drawRoundedRectangle (325.0f, 385.0f, 70.0f, 28.0f, 4.0f, 1.0f);
+    const float pLowVal = audioProcessor.apvts.getRawParameterValue ("lowLevel")->load();
+    const juce::String highGrText = (currentHighMeter <= -0.05f) ? juce::String (currentHighMeter, 1) : "0.0";
 
-    float pLowVal = audioProcessor.apvts.getRawParameterValue ("lowLevel")->load();
-    float pHighVal = audioProcessor.apvts.getRawParameterValue ("highLevel")->load();
-
-    g.setColour (juce::Colour::fromRGB (240, 245, 255));
     g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 12.0f, juce::Font::bold));
-    g.drawText (juce::String (pLowVal, 1), 105, 385, 70, 28, juce::Justification::centred, false);
-    g.drawText (juce::String (pHighVal, 1), 325, 385, 70, 28, juce::Justification::centred, false);
+    g.setColour (juce::Colour::fromRGB (244, 244, 245));
+    g.drawText (juce::String (pLowVal, 1), 98, 402, 64, 28, juce::Justification::centred, false);
+    g.setColour (juce::Colour::fromRGB (253, 164, 175));
+    g.drawText (highGrText, 318, 402, 64, 28, juce::Justification::centred, false);
 
-    // MÓDULO DERECHO: OUTPUT
-    juce::ColourGradient rightPanelGrad (juce::Colour::fromRGB (28, 30, 35), 504, 20,
-                                         juce::Colour::fromRGB (16, 17, 20), 504, 460, false);
+    // =========================================================================
+    // MÓDULO DERECHO: OUTPUT (x=480, y=20, w=280, h=435)
+    // =========================================================================
+rightPanelGrad (juce::Colour::fromRGB (28, 30,35), 480.0f, 20.0f,
+                                         juce::Colour::fromRGB (17, 18, 21), 480.0f, 455.0f, false);
+    rightPanelGrad.addColour (0.5, juce::Colour::fromRGB (22, 23, 27));
     g.setGradientFill (rightPanelGrad);
-    g.fillRoundedRectangle (504.0f, 20.0f, 252.0f, 440.0f, 10.0f);
-    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 18));
-    g.drawRoundedRectangle (504.0f, 20.0f, 252.0f, 440.0f, 10.0f, 1.0f);
+    g.fillRoundedRectangle (480.0f, 20.0f, 280.0f, 435.0f, 12.0f);
 
-    // Tornillos anodizados decorativos en Output
-    g.setColour (juce::Colour::fromRGB (120, 20, 30));
-    g.fillEllipse (520.0f, 38.0f, 8.0f, 8.0f);
-    g.fillEllipse (728.0f, 38.0f, 8.0f, 8.0f);
+    g.setColour (juce::Colour::fromRGBA (255, 255, 255, 20));
+    g.drawRoundedRectangle (480.0f, 20.0f, 280.0f, 435.0f, 12.0f, 1.0f);
 
-    g.setColour (juce::Colour::fromRGB (220, 225, 235));
-    g.setFont (juce::Font (juce::Font::getDefaultSansSerifFontName(), 13.0f, juce::Font::bold));
-    g.drawText ("OUTPUT", 504, 32, 252, 20, juce::Justification::centred, false);
+    // Indicadores rojos laterales del encabezado Output
+    auto drawRedPill = [&g] (float px, float py)
+    {
+        juce::ColourGradient pillGrad (juce::Colour::fromRGB (69, 10, 10), px, py,
+                                       juce::Colour::fromRGB (153, 27, 27), px + 16.0f, py, false);
+        g.setGradientFill (pillGrad);
+        g.fillRoundedRectangle (px, py, 16.0f, 8.0f, 4.0f);
+        g.setColour (juce::Colour::fromRGBA (0, 0, 0, 210));
+        g.drawRoundedRectangle (px, py, 16.0f, 8.0f, 4.0f, 1.0f);
+    };
+    drawRedPill (508.0f, 39.0f);
+    drawRedPill (716.0f, 39.0f);
 
-    // Ranura doble de Output
-    g.setColour (juce::Colour::fromRGB (8, 9, 10));
-    g.fillRoundedRectangle (610.0f, tY, 14.0f, tH, 2.0f);
-    g.fillRoundedRectangle (636.0f, tY, 14.0f, tH, 2.0f);
-    g.setColour (juce::Colour::fromRGB (45, 48, 55));
-    g.drawRoundedRectangle (610.0f, tY, 14.0f, tH, 2.0f, 1.0f);
-    g.drawRoundedRectangle (636.0f, tY, 14.0f, tH, 2.0f, 1.0f);
+    g.setFont (headerFont);
+    g.setColour (juce::Colour::fromRGB (228, 228, 231));
+    g.drawText ("OUTPUT", 480, 34, 280, 18, juce::false);0)
+    g.setColour (juce::Colour::fromRGB (0, 0, 0));
+    g.fillRoundedRectangle (602.0f, tY, 14.0f, tH, 2.0f);
+    g.fillRoundedRectangle (624.0f, tY, 14.0f, tH, 2.0f);
+    g.setColour (juce::Colour::fromRGB (39, 39, 42));
+    g.drawRoundedRectangle (602.0f, tY, 14.0f, tH, 2.0f, 1.0f);
+    g.drawRoundedRectangle (624.0f, tY, 14.0f, tH, 2.0f, 1.0f);
 
-    // Vúmetros estéreo de Output (Ámbar cálido)
-    float pL =(1.0f, std::max (0.0f, currentPeakL)) * tH;
-    float pR = std::min (1.0f, std::max (0.0f, currentPeakR)) * tH;
+    // Divisor central entre L y R
+    g.setColour (juce::Colour::fromRGB (39, 39, 42));
+    g.fillRect (619.0f, tY, 2.0f, tH);
+
+    // Vúmetros estéreo L y R (ámbar)
+    const float outInnerH = tH - 2.0f;
+    const float pL = std::min (1.0f, std::max (0.0f, currentPeakL)) * outInnerH;
+    const float pR = std::min (1.0f, std::max (0.0f, currentPeakR)) * outInnerH;
 
     if (pL > 1.0f)
     {
-        juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (254, 240, 138), 611, tY + tH - pL,
-                                           juce::Colour::fromRGB (217, 119, 6), 611, tY + tH, false);
+        juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (253, 224, 71), 603.0f, tY + 1.0f + outInnerH - pL,
+                                           juce::(217, 119, 6),  603.0f, tY + 1.0f + outInnerH, false);
+        outMeterGrad.addColour (0.5, juce::Colour::fromRGB (251, 191, 36));
         g.setGradientFill (outMeterGrad);
-        g.fillRoundedRectangle (611.0f, tY + tH - pL, 12.0f, pL, 1.0f);
+        g.fillRoundedRectangle (603.0f, tY + 1.0f + outInnerH - pL, 12.0f, pL, 1.5f);
     }
 
     if (pR > 1.0f)
     {
-        juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (254, 240, 138), 637, tY + tH - pR,
-                                           juce::Colour::fromRGB (217, 119, 6), 637, tY + tH, false);
+        juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (253, 224, 71), 625.0f, tY + 1.0f + outInnerH - pR,
+                                           juce::Colour::fromRGB (217, 119, 6),  625.0f, tY + 1.0f + outInnerH, false);
+        outMeterGrad.addColour (0.5, juce::Colour::fromRGB (251, 191, 36));
         g.setGradientFill (outMeterGrad);
-        g.fillRoundedRectangle (637.0f, tY + tH - pR, 12.0f, pR, 1.0f);
+        g.fillRoundedRectangle (625.0f, tY + 1.0f + outInnerH - pR, 12.0f, pR, 1.5f);
     }
 
     // Escalas de Output (0, -3, -6, -12, -24, -36, -48, -60)
-    const float outTicks[] = { 0, -3, -6, -12, -24, -36, -48, -60 };
-    g.setColour (juce::Colour::fromRGB (160, 165, 175));
+    const float outTicks[] = { 0.0f, -3.0f, -6.0f, -12.0f, -24.0f, -36.0f, -48.0f, -60.0f };
     g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
     for (int i = 0; i < 8; ++i)
     {
-        float norm = (0.0f - outTicks[i]) / 60.0f;
-        float yPos = tY + norm * tH;
-        g.fillRect (596.0f, yPos - 1.0f, 8.0f, 2.0f);
-        g.drawText (juce::String ((int)outTicks[i]), 560, (int)yPos - 8, 32, 16, juce::Justification::right, false);
+        const float norm = (0.0f - outTicks[i]) / 60.0f;
+        const float yPos = tY + norm * tH;
+        g.setColour (juce::Colour::fromRGB (161, 161, 170));
+        g.fillRect (570.0f, yPos - 1.0f, 8.0f, 2.0f);
+        g.setColour (juce::Colour::fromRGB (212, 212, 216));
+        g.drawText (juce::String ((int) outTicks[i]), 534, (int) yPos - 8, 32, 16, juce::Justification::right, false);
     }
 
-    // Display digital inferior de Output
-    g.setColour (juce::Colour::fromRGB (10, 11, 14));
-    g.fillRoundedRectangle (595.0f, 385.0f, 70.0f, 28.0f, 4.0f);
-    g.setColour (juce::Colour::fromRGB (50, 54, 62));
-    g.drawRoundedRectangle (595.0f, 385.0f, 70.0f, 28.0f, 4.0f, 1.0f);
+    // Displays digitales inferiores de Output (L y R en dB)
+    auto formatDb = [] (float peak) -> juce::String
+    {
+        if (peak <= 1.0e-4f)
+            return "-inf";
+        return juce::String (20.0f * std::log10 (peak), 1);
+    };
 
-    float pOutVal = audioProcessor.apvts.getRawParameterValue ("outputGain")->load();
-    g.setColour (juce::(245, 158, 11));ce::Font::getDefaultMonospacedFontName(), 12.0f, juce::Font::bold));
-    g.drawText (juce::String (pOutVal, 1), 595, 385, 70, 28, juce::Justification::centred, false);
+    g.setColour (juce::Colour::fromRGB (0, 0, 0));
+    g.fillRoundedRectangle (548.0f, 402.0f, 64.0f, 28.0f, 3.0f);
+    g.fillRoundedRectangle (628.0f, 402.0f, 64.0f, 28.0f, 3.0f);
+    g.setColour (juce::Colour::fromRGB (63, 63, 70));
+    g.drawRoundedRectangle (548.0f, 402.0f, 64.0f, 28.0f, 3.0f, 1.0f);
+    g.drawRoundedRectangle (628.0f, 402.0f, 64.0f, 28.0f, 3.0f, 1.0f);
 
-    // PIE DE PÁGINA / FABRICANTE & BRANDING OFICIAL
-    g.setColour (juce::Colour::fromRGB (230, 235, 245));
-    g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 14.0f, juce::Font::bold));
-    g.drawText ("A  |  R", 0, 480, getWidth(), 18, juce::Justification::centred, false);
+    g.setColour (juce::Colour::fromRGB (253, 230, 138));
+    g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 12.0f, juce::Font::bold));
+    g.drawText (formatDb (currentPeakL), 548, 402, 64, 28, juce::Justification::centred, false);
+    g.drawText (formatDb (currentPeakR), 628, 402, 64, 28, juce::Justification::centred, false);
 
-    // Líneas separadoras elegantes
-    juce::ColourGradient divGrad1 (juce::Colour::fromRGBA (255, 255, 255, 0), getWidth() * 0.5f - 120, 502,
-                                  juce::Colour::fromRGBA (255, 255, 255, 50), getWidth() * 0.5f, 502, true);
+    // =========================================================================
+    // PIE DE PÁGINA / BRANDING
+    // =========================================================================
+    const float midX = getWidth() * 0.5f;
+
+    juce::Font logoFont (juce::Font::getDefaultMonospacedFontName(), 14.0f, juce::Font::bold);
+    logoFont.setExtraKerningFactor (0.30f);
+    g.setFont (logoFont);
+    g.setColour (juce::Colour::fromRGB (228, 228, 231));
+    g.drawText ("A | R", 0, 472, getWidth(), 20, juce::Justification::centred, false);
+
+    juce::ColourGradient divGrad1 (juce::Colour::fromRGBA (82, 82, 91, 255), midX, 496.0f,
+                                  juce::Colour::fromRGBA (82, 82, 91, 0),   midX + 96.0f, 496.0f, true);
     g.setGradientFill (divGrad1);
-    g.fillRect ((int)(getWidth() * 0.5f - 120), 502, 240, 1);
+    g.fillRect ((int) (midX - 96.0f), 496, 192, 1);
 
-    g.setColour (juce::Colour::fromRGB (160, 165, 175));
-    g.setFont (juce::Font (juce::Font::getDefaultSansSerifFontName(), 11.0f, juce::Font::bold));
-    g.drawText ("UPWARD COMPRESSOR", 0, 508, getWidth(), 16, juce::Justification::centred, false);
+    juce::Font titleFont (juce::Font::getDefaultSansSerifFontName(), 12.0f, juce::Font::bold);
+    titleFont.setExtraKerningFactor (0.22f);
+    g.setFont (titleFont);
+    g.setColour (juce::Colour::fromRGB (161, 161, 170));
+    g.drawText ("UPWARD COMPRESSOR", 0, 503, getWidth(), 18, juce::Justification::centred, false);
 
-    // Firma oficial del Fabricante solicitada
-    g.setColour (juce::Colour::fromRGB (190, 195, 205));
-    g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
-    g.drawText ("Andy Rengifo | Sonart.dB", 0, 532, getWidth(), 18, juce::Justification::centred, false);
+    juce::ColourGradient divGrad2 (juce::(63, 63, 70, 255), midX, 526.0f,
+                                  juce::Colour::fromRGBA (63, 63, 70, 0),   midX + 72.0f, 526.0f, true);
+    g.setGradientFill (divGrad2);
+    g.fillRect ((int) (midX - 72.0f), 526, 144, 1);
+
+    juce::Font subFont (juce::Font::getDefaultMonospacedFontName(), 10.5f, juce::Font::plain);
+    subFont.setExtraKerningFactor (0.22f);
+    g.setFont (subFont);
+    g.setColour (juce::(113, 113, 122));Text ("Sonart.db", 0, 533, getWidth(), 18, juce::Justification::centred, false);
 }
 
 void UpwardCompressorAudioProcessorEditor::resized()
 {
-    // Posicionamiento preciso de los faders interactivos
-    lowSlider.setBounds (100, 55, 80, 320);
-    highSlider.setBounds (320, 55, 80, 320);
-    outputSlider.setBounds (590, 55, 80, 320);
+    lowSlider.setBounds    (60,  54, 140, 324);
+    highSlider.setBounds   (280, 54, 140, 324);
+    outputSlider.setBounds (576, 54,  88, 324);
 }
