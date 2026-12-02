@@ -16,8 +16,8 @@ void CustomFaderLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, 
     const bool isHigh   = (id == "high");
     const bool isOutput = (!isLow && !isHigh);
 
-    const float centerX = (float) x + (float) width * 0.5f;
-    const float capW = isOutput ? 80.0const float capH = 28.0f;
+    const float capW = isOutput ? 80.0f : 48.0f;
+    const float capH = 28.0f;
     const float capY = sliderPos - capH * 0.5f;
 
     float capX = centerX - capW * 0.5f;
@@ -141,8 +141,8 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     // MÓDULO IZQUILEVEL + HIGH LEVEL (x=20, y=20, w=440, h=435)
     // =========================================================================
     juce::ColourGradient leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
-                                        juce::(18, 19, 22), 20.0f,455.0f, false);
-    leftPanelGrad.addColour (0.5, juce::Colour::fromRGB (23, 25, 29));
+    juce::ColourGradient leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
+                                        juce::Colour::fromRGB (18, 19, 22), 20.0f, 455.0f, false);
     g.setGradientFill (leftPanelGrad);
     g.fillRoundedRectangle (20.0f, 20.0f, 440.0f, 435.0f, 12.0f);
 
@@ -187,8 +187,8 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     if (hH > 1.0f)
     {
         juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 342.0f, tY + 2.0f,
-                                            juce::(153, 27, 27), 342.0f, tY + 2.0f + hH, false);
-        highMeterGrad.addColour (0.5, juce::Colour::fromRGB (220, 38, 38));
+        juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 342.0f, tY + 2.0f,
+                                            juce::Colour::fromRGB (153, 27, 27), 342.0f, tY + 2.0f + hH, false);
         g.setGradientFill (highMeterGrad);
         g.fillRoundedRectangle (342.0f, tY + 2.0f, 16.0f, hH, 2.0f);
     }
@@ -215,8 +215,8 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
         g.setColour (juce::Colour::fromRGB (161, 161, 170));
         g.fillRect (326.0f, yPos - 1.0f, 8.0f, 2.0f);
         g.setColour (juce::Colour::fromRGB (212, 212, 216));
-        g.drawText (juce::String ((int) highTicks[i]), 290, (int) yPos - 8, 32, 16, juce::false);::fromRGB (0, 0, 0));
-    g.fillRoundedRectangle (98.0f, 402.0f, 64.0f, 28.0f, 3.0f);
+        g.drawText (juce::String ((int) highTicks[i]), 290, (int) yPos - 8, 32, 16, juce::Justification::right, false);
+    }
     g.fillRoundedRectangle (318.0f, 402.0f, 64.0f, 28.0f, 3.0f);
     g.setColour (juce::Colour::fromRGB (63, 63, 70));
     g.drawRoundedRectangle (98.0f, 402.0f, 64.0f, 28.0f, 3.0f, 1.0f);
@@ -234,7 +234,7 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     // =========================================================================
     // MÓDULO DERECHO: OUTPUT (x=480, y=20, w=280, h=435)
     // =========================================================================
-rightPanelGrad (juce::Colour::fromRGB (28, 30,35), 480.0f, 20.0f,
+    juce::ColourGradient rightPanelGrad (juce::Colour::fromRGB (28, 30, 35), 480.0f, 20.0f,
                                          juce::Colour::fromRGB (17, 18, 21), 480.0f, 455.0f, false);
     rightPanelGrad.addColour (0.5, juce::Colour::fromRGB (22, 23, 27));
     g.setGradientFill (rightPanelGrad);
@@ -258,8 +258,7 @@ rightPanelGrad (juce::Colour::fromRGB (28, 30,35), 480.0f, 20.0f,
 
     g.setFont (headerFont);
     g.setColour (juce::Colour::fromRGB (228, 228, 231));
-    g.drawText ("OUTPUT", 480, 34, 280, 18, juce::false);0)
-    g.setColour (juce::Colour::fromRGB (0, 0, 0));
+    g.drawText ("OUTPUT", 480, 34, 280, 18, juce::Justification::centred, false);
     g.fillRoundedRectangle (602.0f, tY, 14.0f, tH, 2.0f);
     g.fillRoundedRectangle (624.0f, tY, 14.0f, tH, 2.0f);
     g.setColour (juce::Colour::fromRGB (39, 39, 42));
@@ -279,8 +278,8 @@ rightPanelGrad (juce::Colour::fromRGB (28, 30,35), 480.0f, 20.0f,
     {
         juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (253, 224, 71), 603.0f, tY + 1.0f + outInnerH - pL,
                                            juce::(217, 119, 6),  603.0f, tY + 1.0f + outInnerH, false);
-        outMeterGrad.addColour (0.5, juce::Colour::fromRGB (251, 191, 36));
-        g.setGradientFill (outMeterGrad);
+        juce::ColourGradient outMeterGrad (juce::(253, 224, 71), 603.0f, tY + 1.0f + outInnerH - pL,
+                                           juce::Colour::fromRGB (217, 119, 6),  603.0f, tY + 1.0f + outInnerH, false);
         g.fillRoundedRectangle (603.0f, tY + 1.0f + outInnerH - pL, 12.0f, pL, 1.5f);
     }
 
@@ -348,18 +347,18 @@ rightPanelGrad (juce::Colour::fromRGB (28, 30,35), 480.0f, 20.0f,
     g.setColour (juce::Colour::fromRGB (161, 161, 170));
     g.drawText ("UPWARD COMPRESSOR", 0, 503, getWidth(), 18, juce::Justification::centred, false);
 
-    juce::ColourGradient divGrad2 (juce::(63, 63, 70, 255), midX, 526.0f,
+    juce::ColourGradient divGrad2 (juce::Colour::fromRGBA (63, 63, 70, 255), midX, 526.0f,
                                   juce::Colour::fromRGBA (63, 63, 70, 0),   midX + 72.0f, 526.0f, true);
     g.setGradientFill (divGrad2);
     g.fillRect ((int) (midX - 72.0f), 526, 144, 1);
 
     juce::Font subFont (juce::Font::getDefaultMonospacedFontName(), 10.5f, juce::Font::plain);
+    juce::Font subFont (juce::Font::getDefaultMonospacedFontName(), 10.5f, juce::Font::plain);
     subFont.setExtraKerningFactor (0.22f);
     g.setFont (subFont);
-    g.setColour (juce::(113, 113, 122));Text ("Sonart.db", 0, 533, getWidth(), 18, juce::Justification::centred, false);
+    g.setColour (juce::Colour::fromRGB (113, 113, 122));
+    g.drawText ("Sonart.db", 0, 533, getWidth(), 18, juce::Justification::centred, false);
 }
-
-void UpwardCompressorAudioProcessorEditor::resized()
 {
     lowSlider.setBounds    (60,  54, 140, 324);
     highSlider.setBounds   (280, 54, 140, 324);
