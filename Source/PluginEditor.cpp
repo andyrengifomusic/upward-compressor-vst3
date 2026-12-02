@@ -184,7 +184,7 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     const float hH = std::min (1.0f, std::max (0.0f, std::abs (currentHighMeter) / 48.0f)) * innerH;
     if (hH > 1.0f)
     {
-        highMeterGrad (juce::ColourGradient::fromRGB (244, 63,94), 342.0f, tY + 2.0f,
+        juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 342.0f, tY + 2.0f,
                                             juce::Colour::fromRGB (153, 27, 27), 342.0f, tY + 2.0f + hH, false);
         highMeterGrad.addColour (0.5, juce::Colour::fromRGB (220, 38, 38));
         g.setGradientFill (highMeterGrad);
