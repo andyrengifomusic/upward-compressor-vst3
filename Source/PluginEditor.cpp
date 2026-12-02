@@ -16,8 +16,8 @@ void CustomFaderLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, 
     const bool isHigh   = (id == "high");
     const bool isOutput = (!isLow && !isHigh);
 
-    const float capW = isOutput ? 80.0f : 48.0f;
-    const float capH = 28.0f;
+    const float centerX = (float) x + (float) width * 0.5f;
+    const float capW = isOutput ? 80.0const float capH = 28.0f;
     const float capY = sliderPos - capH * 0.5f;
 
     float capX = centerX - capW * 0.5f;
@@ -133,18 +133,14 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     chassisGrad.addColour (0.5, juce::Colour::fromRGB (20, 21, 24));
     g.setGradientFill (chassisGrad);
     g.fillAll();
-
     g.setColour (juce::Colour::fromRGBA (255, 255, 255, 22));
     g.drawRect (0, 0, getWidth(), getHeight(), 1);
 
-    // =========================================================================
-    // MÓDULO IZQUILEVEL + HIGH LEVEL (x=20, y=20, w=440, h=435)
-    // =========================================================================
-    juce::ColourGradient leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
-    juce::ColourGradient leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
+    // MÓDULO IZQUIERDO: LOW LEVEL + HIGH LEVEL
+leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
                                         juce::Colour::fromRGB (18, 19, 22), 20.0f, 455.0f, false);
+    leftPanelGrad.addColour (0.5, juce::Colour::fromRGB (23, 25, 29));
     g.setGradientFill (leftPanelGrad);
-    g.fillRoundedRectangle (20.0f, 20.0f, 440.0f, 435.0f, 12.0f);
 
     g.setColour (juce::Colour::fromRGBA (255, 255, 255, 20));
     g.drawRoundedRectangle (20.0f, 20.0f, 440.0f, 435.0f, 12.0f, 1.0f);
@@ -184,17 +180,19 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawRoundedRectangle (340.0f, tY, 20.0f, tH, 3.0f, 1.0f);
 
     const float hH = std::min (1.0f, std::max (0.0f, std::abs (currentHighMeter) / 48.0f)) * innerH;
+    // Track High Level
+    g.setColour (juce::Colour::fromRGB (9, 9, 11));
+    g.fillRoundedRectangle (340.0f, tY, 20.0f, tH, 3.0f);
+    g.setColour (juce::Colour::fromRGB (39, 39, 42));
+    g.drawRoundedRectangle (340.0f, tY, 20.0f, tH, 3.0f, 1.0f);
+
+    const float hH = std::min (1.0f, std::max (0.0f, std::abs (currentHighMeter) / 48.0f)) * innerH;
     if (hH > 1.0f)
     {
-        juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 342.0f, tY + 2.0f,
-        juce::ColourGradient highMeterGrad (juce::Colour::fromRGB (244, 63, 94), 342.0f, tY + 2.0f,
+        juce::ColourGradient highMeterGrad (juce::(244, 63, 94), 342.0f, tY + 2.0f,
                                             juce::Colour::fromRGB (153, 27, 27), 342.0f, tY + 2.0f + hH, false);
+        highMeterGrad.addColour (0.5, juce::Colour::fromRGB (220, 38, 38));
         g.setGradientFill (highMeterGrad);
-        g.fillRoundedRectangle (342.0f, tY + 2.0f, 16.0f, hH, 2.0f);
-    }
-
-    // Escalas serigrafiadas Low Level (a la derecha del track)
-    const float lowTicks[] = { 48.0f, 36.0f, 24.0f, 12.0f, 6.0f, 3.0f, 0.0f };
     g.setFont (juce::Font (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
     for (int i = 0; i < 7; ++i)
     {
@@ -277,15 +275,14 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     if (pL > 1.0f)
     {
         juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (253, 224, 71), 603.0f, tY + 1.0f + outInnerH - pL,
-                                           juce::(217, 119, 6),  603.0f, tY + 1.0f + outInnerH, false);
-        juce::ColourGradient outMeterGrad (juce::(253, 224, 71), 603.0f, tY + 1.0f + outInnerH - pL,
+    if (pL > 1.0f)
+    {
+outMeterGrad (juce::Colour::fromRGB (253, 224, 71), 603.0f, tY + 1.0f + outInnerH - pL,
                                            juce::Colour::fromRGB (217, 119, 6),  603.0f, tY + 1.0f + outInnerH, false);
+        outMeterGrad.addColour (0.5, juce::Colour::fromRGB (251, 191, 36));
+        g.setGradientFill (outMeterGrad);
         g.fillRoundedRectangle (603.0f, tY + 1.0f + outInnerH - pL, 12.0f, pL, 1.5f);
     }
-
-    if (pR > 1.0f)
-    {
-        juce::ColourGradient outMeterGrad (juce::Colour::fromRGB (253, 224, 71), 625.0f, tY + 1.0f + outInnerH - pR,
                                            juce::Colour::fromRGB (217, 119, 6),  625.0f, tY + 1.0f + outInnerH, false);
         outMeterGrad.addColour (0.5, juce::Colour::fromRGB (251, 191, 36));
         g.setGradientFill (outMeterGrad);
@@ -359,6 +356,8 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colour::fromRGB (113, 113, 122));
     g.drawText ("Sonart.db", 0, 533, getWidth(), 18, juce::Justification::centred, false);
 }
+
+void UpwardCompressorAudioProcessorEditor::resized()
 {
     lowSlider.setBounds    (60,  54, 140, 324);
     highSlider.setBounds   (280, 54, 140, 324);
