@@ -138,7 +138,7 @@ void UpwardCompressorAudioProcessorEditor::paint (juce::Graphics& g)
     g.drawRect (0, 0, getWidth(), getHeight(), 1);
 
     // MÓDULO IZQUIERDO: LOW LEVEL + HIGH LEVEL
-leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
+    juce::ColourGradient leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
                                         juce::Colour::fromRGB (18, 19, 22), 20.0f, 455.0f, false);
     leftPanelGrad.addColour (0.5, juce::Colour::fromRGB (23, 25, 29));
     g.setGradientFill (leftPanelGrad);
@@ -184,7 +184,7 @@ leftPanelGrad (juce::Colour::fromRGB (31, 33, 38), 20.0f, 20.0f,
     const float hH = std::min (1.0f, std::max (0.0f, std::abs (currentHighMeter) / 48.0f)) * innerH;
     if (hH > 1.0f)
     {
-        highMeterGrad (juce::Colour::fromRGB (244, 63,94), 342.0f, tY + 2.0f,
+        highMeterGrad (juce::ColourGradient::fromRGB (244, 63,94), 342.0f, tY + 2.0f,
                                             juce::Colour::fromRGB (153, 27, 27), 342.0f, tY + 2.0f + hH, false);
         highMeterGrad.addColour (0.5, juce::Colour::fromRGB (220, 38, 38));
         g.setGradientFill (highMeterGrad);
