@@ -93,10 +93,10 @@ void UpwardCompressorAudioProcessor::prepareToPlay (double sampleRate, int sampl
     juce::ignoreUnused (samplesPerBlock);
 
     const double sr = sampleRate > 0.0 ? sampleRate : 44100.0;
-    lowAttCoeff  = static_cast<float> (std::exp (-1.0 / (20.0 * 0.001 * sr)));
-    lowRelCoeff  = static_cast<float> (std::exp (-1.0 / (150.0 * 0.001 * sr)));
-    highAttCoeff = static_cast<float> (std::exp (-1.0 / (5.0  * 0.001 * sr)));
-    highRelCoeff = static_cast<float> (std::exp (-1.0 / (80.0 * 0.001 * sr)));
+    lowAttCoeff  = static_cast<float> (std::exp (-1.0 / (0.5   * 0.001 * sr)));
+    lowRelCoeff  = static_cast<float> (std::exp (-1.0 / (110.0 * 0.001 * sr)));
+    highAttCoeff = static_cast<float> (std::exp (-1.0 / (1.5   * 0.001 * sr)));
+    highRelCoeff = static_cast<float> (std::exp (-1.0 / (90.0  * 0.001 * sr)));
 
     lowEnv = 0.0f;
     highEnv = 0.0f;
@@ -120,31 +120,6 @@ bool UpwardCompressorAudioProcessor::isBusesLayoutSupported (const BusesLayout& 
     return true;
 }
 
-void UpwardCompressorAudio(double sampleRate, int samplesPerBlock) double sr = sampleRate > 0.0 ? sampleRate : 44100.0;
-    lowAttCoeff  = static_cast<float> (std::exp (-1.0 / (0.5   * 0.001 * sr)));
-    lowRelCoeff  = static_cast<float> (std::exp (-1.0 / (110.0 * 0.001 * sr)));
-    highAttCoeff = static_cast<float> (std::exp (-1.0 / (1.5   * 0.001 * sr)));
-    highRelCoeff = static_cast<float> (std::exp (-1.0 / (90.0  * 0.001 * sr)));
-
-    lowEnv = 0.0f;
-    highEnv = 0.0f;
-    lowGainSmooth = 1.0f;
-    highGainSmooth = 1.0f;
-}
-
-void UpwardCompressorAudioProcessor::releaseResources()
-{
-}
-
-bool UpwardCompressorAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
-{
-    if (layouts.getMainOutputChannelSet() !=&& layouts.getMainOutputChannelSet() != juce::return false;
-
-    if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
-        return false;
-
-    return true;
-}
 
 void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
@@ -199,7 +174,7 @@ void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buf
                 const float depth = threshDb - inDb;
                 const float rawBoost = std::min (24.0f, depth * 0.5f);
                 const float floorFade = std::clamp ((inDb + 70.0f) / 18.0f, 0.0f, 1.0f);
-                const float ceilingFade =((-4.0f - inDb) / 14.0f, 0.0f, 1.0f);
+                const float ceilingFade = std::clamp ((-4.0f - inDb) / 14.0f, 0.0f, 1.0f);
                 targetLowBoostDb = rawBoost * floorFade * ceilingFade;
             }
         }
