@@ -14,7 +14,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_plugin(UpwardCompressor
-    COMPANY_NAME "Sonart.db"
+    COMPANY_NAME "Andy Rengifo | Sonart.dB"
     PLUGIN_MANUFACTURER_CODE Sntd
     PLUGIN_CODE Upco
     FORMATS VST3
