@@ -120,6 +120,32 @@ bool UpwardCompressorAudioProcessor::isBusesLayoutSupported (const BusesLayout& 
     return true;
 }
 
+void UpwardCompressorAudio(double sampleRate, int samplesPerBlock) double sr = sampleRate > 0.0 ? sampleRate : 44100.0;
+    lowAttCoeff  = static_cast<float> (std::exp (-1.0 / (0.5   * 0.001 * sr)));
+    lowRelCoeff  = static_cast<float> (std::exp (-1.0 / (110.0 * 0.001 * sr)));
+    highAttCoeff = static_cast<float> (std::exp (-1.0 / (1.5   * 0.001 * sr)));
+    highRelCoeff = static_cast<float> (std::exp (-1.0 / (90.0  * 0.001 * sr)));
+
+    lowEnv = 0.0f;
+    highEnv = 0.0f;
+    lowGainSmooth = 1.0f;
+    highGainSmooth = 1.0f;
+}
+
+void UpwardCompressorAudioProcessor::releaseResources()
+{
+}
+
+bool UpwardCompressorAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
+{
+    if (layouts.getMainOutputChannelSet() !=&& layouts.getMainOutputChannelSet() != juce::return false;
+
+    if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
+        return false;
+
+    return true;
+}
+
 void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     juce::ignoreUnused (midiMessages);
@@ -140,11 +166,11 @@ void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buf
     const float pOut  = apvts.getRawParameterValue ("outputGain")->load();
 
     const float outGainLin = juce::Decibels::decibelsToGain (pOut);
-    const float downwardRatio = 3.0f;
+    const float downwardRatio = 4.0f;
     const float downwardSlope = 1.0f - (1.0f / downwardRatio);
 
     auto* channelDataL = buffer.getWritePointer (0);
-    auto* channelDataR = totalNumInputChannels > 1 ? buffer.getWritePointer (1) : channelDataL;
+    auto* channelDataR = totalNumInputChannels > 1 ? buffer.getWritePointer (1) : nullptr;
 
     float blockMaxBoost = 0.0f;
     float blockMaxAtten = 0.0f;
@@ -154,7 +180,7 @@ void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buf
     for (int i = 0; i < numSamples; ++i)
     {
         const float dryL = channelDataL[i];
-        const float dryR = channelDataR[i];
+        const float dryR = channelDataR != nullptr ? channelDataR[i] : dryL;
         const float detIn = std::max (std::abs (dryL), std::abs (dryR));
 
         if (detIn > lowEnv)
@@ -162,41 +188,60 @@ void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buf
         else
             lowEnv = lowRelCoeff * lowEnv + (1.0f - lowRelCoeff) * detIn;
 
-        const float inDb = juce::Decibels::gainToDecibels (std::max (1e-6f, lowEnv));
+        const float inDb = juce::Decibels::gainToDecibels (std::max (1.0e-6f, lowEnv));
         float targetLowBoostDb = 0.0f;
 
-        if (pLow > 0.05f)
+        if (pLow > 0.05f && inDb > -70.0f)
         {
             const float threshDb = -48.0f + pLow;
             if (inDb < threshDb)
             {
                 const float depth = threshDb - inDb;
-                const float boost = std::min (pLow, depth * 0.65f);
-                const float peakSafety = (inDb >= -6.0f) ? 0.0f : std::max (0.0f, std::min (1.0f, (-6.0f - inDb) / 18.0f));
-                targetLowBoostDb = boost * peakSafety;
+                const float rawBoost = std::min (24.0f, depth * 0.5f);
+                const float floorFade = std::clamp ((inDb + 70.0f) / 18.0f, 0.0f, 1.0f);
+                const float ceilingFade =((-4.0f - inDb) / 14.0f, 0.0f, 1.0f);
+                targetLowBoostDb = rawBoost * floorFade * ceilingFade;
             }
         }
 
         const float targetLowGainLin = juce::Decibels::decibelsToGain (targetLowBoostDb);
-        if (targetLowGainLin > lowGainSmooth)
+        if (targetLowGainLin < lowGainSmooth)
             lowGainSmooth = lowAttCoeff * lowGainSmooth + (1.0f - lowAttCoeff) * targetLowGainLin;
         else
             lowGainSmooth = lowRelCoeff * lowGainSmooth + (1.0f - lowRelCoeff) * targetLowGainLin;
 
-        const float actualLowBoostDb = juce::Decibels::gainToDecibels (std::max (1e-6f, lowGainSmooth));
+        const float maxSafeLowGain = (detIn > 1.0e-4f) ? std::max (1.0f, 0.89f / detIn) : lowGainSmooth;
+        const float activeLowGain = std::min (lowGainSmooth, maxSafeLowGain);
+
+        const float actualLowBoostDb = juce::Decibels::gainToDecibels (std::max (1.0e-6f, activeLowGain));
         blockMaxBoost = std::max (blockMaxBoost, actualLowBoostDb);
 
-        if (detIn > highEnv)
-            highEnv = highAttCoeff * highEnv + (1.0f - highAttCoeff) * detIn;
-        else
-            highEnv = highRelCoeff * highEnv + (1.0f - highRelCoeff) * detIn;
+        const float postUpwardDet = detIn * activeLowGain;
 
-        const float highInDb = juce::Decibels::gainToDecibels (std::max (1e-6f, highEnv));
+        if (postUpwardDet > highEnv)
+            highEnv = highAttCoeff * highEnv + (1.0f - highAttCoeff) * postUpwardDet;
+        else
+            highEnv = highRelCoeff * highEnv + (1.0f - highRelCoeff) * postUpwardDet;
+
+        const float highInDb = juce::Decibels::gainToDecibels (std::max (1.0e-6f, highEnv));
         float targetHighAttenDb = 0.0f;
 
-        if (pHigh < -0.05f && highInDb > pHigh)
+        if (pHigh < -0.05f)
         {
-            targetHighAttenDb = -downwardSlope * (highInDb - pHigh);
+            const float kneeWidth = 4.0f;
+            const float over = highInDb - pHigh;
+            if (over > -kneeWidth * 0.5f)
+            {
+                if (over < kneeWidth * 0.5f)
+                {
+                    const float x = over + kneeWidth * 0.5f;
+                    targetHighAttenDb = -downwardSlope * (x * x) / (2.0f * kneeWidth);
+                }
+                else
+                {
+                    targetHighAttenDb = -downwardSlope * over;
+                }
+            }
         }
 
         const float targetHighGainLin = juce::Decibels::decibelsToGain (targetHighAttenDb);
@@ -205,15 +250,16 @@ void UpwardCompressorAudioProcessor::processBlock (juce::AudioBuffer<float>& buf
         else
             highGainSmooth = highRelCoeff * highGainSmooth + (1.0f - highRelCoeff) * targetHighGainLin;
 
-        const float actualHighAttenDb = juce::Decibels::gainToDecibels (std::max (1e-6f, highGainSmooth));
+        const float actualHighAttenDb = juce::Decibels::gainToDecibels (std::max (1.0e-6f, highGainSmooth));
         blockMaxAtten = std::min (blockMaxAtten, actualHighAttenDb);
 
-        const float totalGain = lowGainSmooth * highGainSmooth * outGainLin;
-        const float outL = std::clamp (dryL * totalGain, -1.0f, 1.0f);
-        const float outR = std::clamp (dryR * totalGain, -1.0f, 1.0f);
+        const float totalGain = activeLowGain * highGainSmooth * outGainLin;
+        const float outL = std::clamp (dryL * totalGain, -0.99f, 0.99f);
+        const float outR = std::clamp (dryR * totalGain, -0.99f, 0.99f);
 
         channelDataL[i] = outL;
-        channelDataR[i] = outR;
+        if (channelDataR != nullptr)
+            channelDataR[i] = outR;
 
         blockPeakL = std::max (blockPeakL, std::abs (outL));
         blockPeakR = std::max (blockPeakR, std::abs (outR));
